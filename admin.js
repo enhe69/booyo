@@ -271,7 +271,7 @@ if (!token) {
 
   api("status").then(onResult).catch((err) => {
     showSetup(err.code === "no-storage"
-      ? "Almost ready: the database isn't connected yet. In Vercel, open this project → Storage → connect an Upstash Redis database, then redeploy (see README.md)."
+      ? "Almost ready: " + err.message.replace(/^The database/, "the database") + " (See README.md.)"
       : "Couldn't load the classroom: " + err.message, { isError: true });
   });
 }

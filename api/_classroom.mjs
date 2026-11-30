@@ -24,7 +24,12 @@ export class HttpError extends Error {
 
 async function redis(command) {
   const settings = redisSettings();
-  if (!settings) throw new HttpError(503, "The database isn't connected yet. In Vercel, open the project → Storage → connect an Upstash Redis database, then redeploy.", "no-storage");
+  if (!settings) {
+    // List only the *names* of database-looking settings (never their values) to help with setup.
+    const seen = Object.keys(process.env).filter(n => /REDIS|KV_|UPSTASH|STORAGE/i.test(n)).sort();
+    throw new HttpError(503, "The database isn't connected yet. In Vercel, open the project → Storage → connect an Upstash Redis database, then redeploy. " +
+      (seen.length ? `Database settings this deployment can see: ${seen.join(", ")}.` : "This deployment can't see any database settings."), "no-storage");
+  }
   const res = await fetch(settings.url, {
     method: "POST",
     headers: { Authorization: `Bearer ${settings.token}`, "Content-Type": "application/json" },
