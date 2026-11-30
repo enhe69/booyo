@@ -1,11 +1,7 @@
-// Shared code for the student page (index.html) and the admin page (admin.html).
-// The classroom lives in one Firestore document, classroom/current:
-//   { ownerUid, levels: [{ colors: [{ name, hex, percent }] }], currentLevel, round, updatedAt }
+// Shared browser code for the student page (index.html) and the admin page (admin.html).
+// The classroom is stored on the server (see api/): { levels: [[{ name, hex, percent }]], currentLevel, round }.
 // `round` is a random id that changes every time the admin moves everyone (new level, restart,
 // or "new color for everyone"); each phone picks a new color when it sees a new round.
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { doc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js";
 
 export const MAX_LEVELS = 10;
 export const MAX_COLORS = 10;
@@ -51,18 +47,13 @@ export function chooseColor(colors) {
   return colors[colors.length - 1]; // protects against tiny floating-point rounding differences
 }
 export function oddsText(colors) { return colors.map(c => `${c.name} ${c.percent}%`).join(" · "); }
-export function newRound() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
 
-// Firestore can't store an array directly inside an array, so each level is stored as { colors: [...] }.
-export function toStored(levels) { return levels.map(colors => ({ colors })); }
-export function fromStored(stored) {
-  return Array.isArray(stored) ? stored.map(l => (l && Array.isArray(l.colors) ? l.colors : [])) : [];
+// Explains a failed request to the server in plain words.
+export async function apiError(res) {
+  let data = {};
+  try { data = await res.json(); } catch (e) { /* not JSON */ }
+  if (res.status === 404 && !data.error) {
+    return { code: "no-api", message: "The server part of this site isn't running. It only works when the site is deployed on Vercel." };
+  }
+  return { code: data.code || "", message: data.error || `The server answered with an error (${res.status}).` };
 }
-
-export function configIsReady() {
-  const { apiKey, projectId } = firebaseConfig;
-  return Boolean(apiKey && !apiKey.includes("PASTE_") && projectId && !projectId.includes("PASTE_"));
-}
-let app;
-export function firebaseApp() { return app || (app = initializeApp(firebaseConfig)); }
-export function classroomDoc(db) { return doc(db, "classroom", "current"); }

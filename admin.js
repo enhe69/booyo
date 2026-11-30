@@ -1,8 +1,6 @@
 // Admin page: move everyone between levels live, edit the levels, and show the student QR code.
-// This browser signs in to Firebase anonymously (no login screen). The first browser to start the
-// classroom becomes its admin; the database rules stop any other browser from changing it.
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, onSnapshot, setDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+// There is no login screen: this browser keeps a random admin token. The first browser to start the
+// classroom becomes its admin, and the server (api/admin.mjs) rejects changes from any other browser.
 import * as C from "./common.js";
 
 const $ = (id) => document.getElementById(id);
@@ -114,7 +112,30 @@ function onEdit() {
 }
 
 // ----- Live classroom -----
-let ref, uid = null, classroom = null, editorLoaded = false;
+const TOKEN_KEY = "class-color-randomizer:admin-token";
+let token = null, classroom = null, editorLoaded = false;
+
+function loadToken() {
+  try {
+    let t = localStorage.getItem(TOKEN_KEY);
+    if (!t) {
+      const bytes = crypto.getRandomValues(new Uint8Array(24));
+      t = [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem(TOKEN_KEY, t);
+    }
+    return t;
+  } catch (e) { return null; }
+}
+async function api(action, extra = {}) {
+  let res;
+  try {
+    res = await fetch("api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, action, ...extra }) });
+  } catch (e) {
+    throw Object.assign(new Error("Can't reach the server. Check your internet connection."), { code: "offline" });
+  }
+  if (!res.ok) { const err = await C.apiError(res); throw Object.assign(new Error(err.message), { code: err.code }); }
+  return res.json();
+}
 
 function showSetup(message, { start = false, isError = false } = {}) {
   $("setup-panel").hidden = !message;
@@ -127,7 +148,7 @@ function setControlsEnabled(on) {
 }
 
 function renderLive() {
-  const levels = C.fromStored(classroom.levels);
+  const levels = classroom.levels;
   const level = classroom.currentLevel;
   $("live-title").textContent = `Level ${level + 1} of ${levels.length}`;
   $("live-odds").textContent = levels[level] ? C.oddsText(levels[level]) : "";
@@ -146,29 +167,34 @@ function renderLive() {
   $("next-level").disabled = level >= levels.length - 1;
 }
 
-async function write(changes, okMessage) {
+let busy = false;
+async function liveAction(action, extra, okMessage) {
+  if (busy) return;
+  busy = true;
+  document.querySelectorAll(".live-panel button").forEach(b => b.classList.add("is-busy"));
   try {
-    await updateDoc(ref, { ...changes, updatedAt: serverTimestamp() });
-    if (okMessage) $("live-status").textContent = okMessage;
+    onResult(await api(action, extra));
+    $("live-status").className = "status";
+    $("live-status").textContent = okMessage;
   } catch (err) {
-    $("live-status").textContent = "That didn't save: " + (err.code === "permission-denied" ? "this browser isn't the classroom's admin." : err.message);
+    $("live-status").className = "status error";
+    $("live-status").textContent = "That didn't save: " + err.message;
+  } finally {
+    busy = false;
+    document.querySelectorAll(".live-panel button").forEach(b => b.classList.remove("is-busy"));
   }
 }
 function goToLevel(i) {
-  write({ currentLevel: i, round: C.newRound() }, `Everyone moved to Level ${i + 1}. Their phones are picking new colors.`);
+  liveAction("goto", { level: i }, `Everyone moved to Level ${i + 1}. Phones pick their new colors within a few seconds.`);
 }
 
 async function startClassroom() {
-  const levels = editorLoaded ? readLevels() : C.defaultLevels();
-  const problem = C.problemWithLevels(levels);
-  if (problem) { showSetup(problem, { start: true, isError: true }); return; }
+  const levels = C.defaultLevels();
   $("start-classroom").disabled = true;
   try {
-    await setDoc(ref, { ownerUid: uid, levels: C.toStored(levels), currentLevel: 0, round: C.newRound(), updatedAt: serverTimestamp() });
+    onResult(await api("start", { levels }));
   } catch (err) {
-    showSetup("Couldn't start the classroom: " + (err.code === "permission-denied"
-      ? "the database refused. Check that the rules from firestore.rules are published in Firebase."
-      : err.message), { start: true, isError: true });
+    showSetup("Couldn't start the classroom: " + err.message, { start: err.code !== "taken", isError: true });
   } finally { $("start-classroom").disabled = false; }
 }
 
@@ -176,30 +202,29 @@ async function saveLevels() {
   const levels = readLevels();
   const problem = C.problemWithLevels(levels);
   if (problem) { showStatus(problem, true); return; }
-  const currentLevel = Math.min(classroom.currentLevel, levels.length - 1);
   try {
-    await updateDoc(ref, { levels: C.toStored(levels), currentLevel, updatedAt: serverTimestamp() });
+    onResult(await api("saveLevels", { levels }));
     showStatus("Saved. Students get the new chances the next time you change the level or press \"New color for everyone\".", false);
   } catch (err) {
-    showStatus("That didn't save: " + (err.code === "permission-denied" ? "this browser isn't the classroom's admin." : err.message), true);
+    showStatus("That didn't save: " + err.message, true);
   }
 }
 
-function onClassroom(snap) {
-  classroom = snap.exists() ? snap.data() : null;
+function onResult({ isOwner, state }) {
+  classroom = state && state.exists ? state : null;
   if (!classroom) {
     showSetup("No classroom yet. Start it on this browser to become its admin. Only this browser will be able to change the levels.", { start: true });
     setControlsEnabled(false);
     return;
   }
-  if (classroom.ownerUid !== uid) {
-    showSetup("This classroom is controlled from another browser, so you can't change it here. If you are the teacher and lost access (for example after clearing your browser data), delete the classroom/current document in the Firebase console, then reload this page.", { isError: true });
+  if (!isOwner) {
+    showSetup("This classroom is controlled from another browser, so you can't change it here. If you are the teacher and lost access (for example after clearing your browser data), see \"Lost admin access\" in README.md.", { isError: true });
     setControlsEnabled(false);
     return;
   }
   showSetup("");
   setControlsEnabled(true);
-  if (!editorLoaded) { renderEditor(C.fromStored(classroom.levels)); editorLoaded = true; }
+  if (!editorLoaded) { renderEditor(classroom.levels); editorLoaded = true; }
   renderLive();
 }
 
@@ -218,12 +243,10 @@ $("copy-link").addEventListener("click", async () => {
   catch (e) { $("live-status").textContent = "Copy was blocked by your browser. Copy the link manually."; }
 });
 
-if (!C.configIsReady()) {
-  showSetup("Firebase isn't set up yet. Put your Firebase web app settings in firebase-config.js (see README.md), then reload this page.", { isError: true });
+token = loadToken();
+if (!token) {
+  showSetup("This browser is blocking saved site data, which the admin page needs to remember that it's the admin. Allow site data (or leave private browsing), then reload.", { isError: true });
 } else {
-  const app = C.firebaseApp();
-  const auth = getAuth(app);
-  ref = C.classroomDoc(getFirestore(app));
   showSetup("Connecting…");
 
   $("start-classroom").addEventListener("click", startClassroom);
@@ -231,7 +254,7 @@ if (!C.configIsReady()) {
   $("next-level").addEventListener("click", () => goToLevel(classroom.currentLevel + 1));
   $("restart").addEventListener("click", () => goToLevel(0));
   $("redraw").addEventListener("click", () =>
-    write({ round: C.newRound() }, "Everyone's phone is picking a new color for this level."));
+    liveAction("redraw", {}, "Everyone's phone picks a new color for this level within a few seconds."));
   $("add-level").addEventListener("click", () => {
     if (cards().length >= C.MAX_LEVELS) { showStatus(`You can have at most ${C.MAX_LEVELS} levels.`, true); return; }
     const last = cards().at(-1);
@@ -246,16 +269,9 @@ if (!C.configIsReady()) {
   });
   $("save-levels").addEventListener("click", saveLevels);
 
-  onAuthStateChanged(auth, (user) => {
-    if (!user) return;
-    if (uid) return; // already listening
-    uid = user.uid;
-    onSnapshot(ref, onClassroom, (err) => showSetup("Can't read the classroom: " + err.message, { isError: true }));
-  });
-  signInAnonymously(auth).catch((err) => {
-    const off = err.code === "auth/operation-not-allowed" || err.code === "auth/admin-restricted-operation";
-    showSetup(off
-      ? "Anonymous sign-in is turned off. In the Firebase console, open Authentication → Sign-in method and enable Anonymous, then reload."
-      : "Couldn't connect to Firebase: " + err.message, { isError: true });
+  api("status").then(onResult).catch((err) => {
+    showSetup(err.code === "no-storage"
+      ? "Almost ready: the database isn't connected yet. In Vercel, open this project → Storage → connect an Upstash Redis database, then redeploy (see README.md)."
+      : "Couldn't load the classroom: " + err.message, { isError: true });
   });
 }

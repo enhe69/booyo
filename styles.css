@@ -24,4 +24,4 @@ a.button{display:inline-block;text-decoration:none}.footnote a{color:#2457d6}
 button.level-chip{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:800}button.level-chip:hover:not(.current){background:#dbe5fb;color:#2457d6}
 .live-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;max-width:520px}.live-actions .button{flex:1;min-width:150px}
 .button-big-inline{padding:15px 20px;font-size:15px}.live-actions:not(.secondary){margin-top:6px}
-.live-panel .status{min-height:18px;margin:4px 0 0}
+.live-panel .status{min-height:18px;margin:4px 0 0}.is-busy{opacity:.6;pointer-events:none}
