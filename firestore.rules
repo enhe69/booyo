@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /classroom/current {
+      // Students can read the public color probabilities; only the teacher UID can edit them.
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.uid == "REPLACE_WITH_TEACHER_AUTH_UID";
+    }
+  }
+}
