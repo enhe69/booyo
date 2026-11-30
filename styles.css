@@ -15,3 +15,13 @@ a.button{display:inline-block;text-decoration:none}.footnote a{color:#2457d6}
 .level-card .add-color{margin-top:14px}
 .admin-actions{align-items:center}.action-group{display:flex;gap:10px;flex-wrap:wrap}
 @media(max-width:560px){.level-head{flex-direction:column}.action-group{flex-direction:column}.action-group .button{width:100%}}
+.student-color.waiting{background:#111827;color:#fff}.student-color.waiting h1{font-size:clamp(30px,8vw,56px)}
+.student-odds{font-size:15px;font-weight:700;opacity:.85;margin:0}.student-note{max-width:320px;line-height:1.5}
+.student-color.pop h1{animation:pick-pop .4s ease-out}
+.setup-message{margin:0;line-height:1.55;color:#334155}.setup-message.error{color:#b42318;font-size:14px}#setup-panel .button{margin-top:16px}
+.live-panel{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}.live-panel .eyebrow{margin:0}
+.live-panel .live-title{margin:0;font-size:32px;letter-spacing:-.03em}.live-odds{margin:0}
+button.level-chip{border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:800}button.level-chip:hover:not(.current){background:#dbe5fb;color:#2457d6}
+.live-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;max-width:520px}.live-actions .button{flex:1;min-width:150px}
+.button-big-inline{padding:15px 20px;font-size:15px}.live-actions:not(.secondary){margin-top:6px}
+.live-panel .status{min-height:18px;margin:4px 0 0}

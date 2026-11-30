@@ -8,25 +8,14 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="shell player">
-    <header class="topbar">
-      <div><p class="eyebrow">CLASSROOM TOOL</p><h1>Color Randomizer</h1></div>
-    </header>
-
-    <section class="panel player-panel">
-      <div id="level-track" class="level-track" aria-label="Levels"></div>
-      <h2 id="level-title" class="level-title">Level 1</h2>
-      <p id="level-odds" class="muted level-odds"></p>
-      <button id="pick" class="button button-primary button-big" type="button">Pick a random color</button>
-      <div id="pick-result" class="pick-result" aria-live="polite" hidden><span id="pick-caption" class="pick-count"></span><span id="pick-name"></span></div>
-      <p id="next-note" class="muted next-note" aria-live="polite"></p>
-      <p id="player-error" class="error" role="alert"></p>
-      <button id="restart" class="button button-quiet" type="button">Start over at Level 1</button>
-    </section>
-
-    <p class="footnote">Each press picks a color using the current level's chances, then moves to the next level. After the last level it starts again at Level 1. <a id="admin-link" href="admin.html">Admin</a></p>
+  <main class="student-view">
+    <div id="student-color" class="student-color waiting" aria-live="polite">
+      <p id="student-eyebrow" class="student-eyebrow">COLOR RANDOMIZER</p>
+      <h1 id="student-color-name">Loading…</h1>
+      <p id="student-odds" class="student-odds"></p>
+      <p id="student-note" class="student-note"></p>
+    </div>
   </main>
-  <script src="common.js" defer></script>
-  <script src="player.js" defer></script>
+  <script type="module" src="student.js"></script>
 </body>
 </html>

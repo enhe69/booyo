@@ -1,36 +1,40 @@
 # Class Color Randomizer
 
-A mobile-friendly classroom color picker with levels. Each press of the button picks one random color using the current level's chances, then moves on to the next level. No accounts and no server.
+A live classroom color game. Students scan one QR code and keep the page open; their phone shows a random color. The admin moves everyone through levels, and at each level green gets less likely. When the level changes, every phone picks a new color within about a second.
 
 ## How it works
-- **Levels.** Each level has its own colors and percentages. By default:
+- **Student page (`index.html`).** Shows the student's color full screen, with the level number and the chances. When the admin changes the level, the phone picks a new color automatically. Reloading the page keeps the same color, so students can't re-roll.
+- **Admin page (`admin.html`).**
+  - **Live now:** *Next level* / *Previous level*, number buttons to jump to any level, *New color for everyone* (same level, everyone picks again), and *Restart at Level 1*.
+  - **Student QR code:** one code that never changes.
+  - **Levels:** edit each level's colors and percentages, add or remove levels (up to 10, with up to 10 colors each), then *Save levels*. Each level's percentages always add up to 100%: changing one color scales the others to fill the rest. Saved changes reach students the next time you change the level or press *New color for everyone*.
+- **Default levels** (green / red): 90/10, 80/20, 70/30, 60/40, 50/50, 40/60, 30/70, 20/80, 10/90, 5/95.
+- **No login screen.** The admin page signs in to Firebase anonymously. The first browser to press **Start the classroom on this browser** becomes the classroom's admin, and the database rules stop every other browser, including a student who opens `admin.html`, from changing anything.
 
-  | Level | Green | Red |
-  |---|---|---|
-  | 1 | 99% | 1% |
-  | 2 | 90% | 10% |
-  | 3 | 65% | 35% |
+## Setup (about 10 minutes, free)
 
-- **Main page (`index.html`).** A big **Pick a random color** button. Each press picks a color using the current level, then moves to the next level. After the last level it starts again at Level 1. **Start over at Level 1** resets it. The page remembers which level is next.
-- **Admin page (`admin.html`).** Add, remove, and edit levels and their colors, then click **Save levels**. Each level's percentages always add up to 100%: changing one color scales the others to fill the rest, keeping their proportions. New colors start at 0%, and a removed color's share goes to the others. New levels start as a copy of the last level. Up to 10 levels with up to 10 colors each.
-- **Student QR code.** The admin page makes a QR code with the levels built into the link, so students' phones get the same levels without a server. **The QR code changes whenever you save new levels.** Show students the new code; old codes keep the old levels.
-- Saved levels are stored in the admin's browser (local storage). The main page on the same computer uses them; other devices get them through the QR code or student link.
+### 1. Create a Firebase project
+1. Open https://console.firebase.google.com/ and create a project (Google Analytics is not needed).
+2. On the project home page, click the **Web** icon (`</>`) to add a web app. Any nickname works; you don't need Firebase Hosting.
+3. Firebase shows a `firebaseConfig` block. Copy its values into `firebase-config.js`, replacing every `PASTE_...` placeholder.
+4. **Build → Firestore Database → Create database.** Pick a location near you and start in **production mode**.
+5. In Firestore, open the **Rules** tab, replace everything with the contents of `firestore.rules`, and click **Publish**.
+6. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable → Save.**
 
-## Files
-- `index.html`, `player.js` – the main page
-- `admin.html`, `admin.js` – the admin page
-- `common.js` – shared code (defaults, random draw, link encoding, saving)
-- `styles.css` – styling
+### 2. Put the site online with GitHub Pages
+1. Push these files (including your edited `firebase-config.js`) to your GitHub repository.
+2. On GitHub, open the repository → **Settings** → **Pages** → **Deploy from a branch** → `main` and `/ (root)` → **Save**.
+3. After a minute the site is live at `https://YOUR-USERNAME.github.io/REPOSITORY-NAME/`, and the admin page is at `.../admin.html`.
 
-## Put it online with GitHub Pages
-1. Push these files to a GitHub repository.
-2. On GitHub, open the repository → **Settings** → **Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, pick `main` and `/ (root)`, and click **Save**.
-4. After a minute the site is live at `https://YOUR-USERNAME.github.io/REPOSITORY-NAME/`. The admin page is at `.../REPOSITORY-NAME/admin.html`.
+The values in `firebase-config.js` are not secret (every visitor's browser needs them), so it's fine for them to be in a public repository. The database rules are what protect your classroom.
 
-Any static host works the same way. The files must be served from a real web address: if you just double-click `index.html`, the QR code will point to a file on your computer, which phones can't open.
+### 3. Start the classroom
+1. Open `admin.html` on the computer you'll use in class and press **Start the classroom on this browser**.
+2. Show students the QR code. Use **Next level ▶** to move everyone up.
 
 ## Important notes
-- There is no login. Anyone who opens `admin.html` can change the levels **in their own browser** and make their own QR code, but that can't change yours.
-- The levels are visible in the student link. A student who edits the link can change their own odds, and anyone can press again for a new pick. This is fine for classroom activities but it is not a tamper-proof lottery.
-- This is independent probability, not an exact quota: with 65% green and 35% red, every press has those odds, but 100 presses are not guaranteed to give exactly 65 green and 35 red.
+- **Use the same browser for the admin page.** Admin access belongs to that browser. If you clear its data, or want to switch computers, delete the `classroom/current` document in the Firebase console (Firestore Database → Data), then start the classroom again from the new browser.
+- Students need an internet connection and should keep the page open. A phone that was closed catches up to the current level when the page is opened again.
+- The random pick runs on each student's phone. A determined student could fake their color with browser tools, so this is fine for classroom activities but not a tamper-proof lottery.
+- This is independent probability, not an exact quota: at 70/30, every phone has those odds, but a class of 30 won't always get exactly 21 green and 9 red.
+- Firebase's free plan easily covers a classroom (it allows 50,000 reads a day; each phone reads once per level change).
