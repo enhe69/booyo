@@ -4,7 +4,8 @@ A mobile-friendly QR color assignment site. Each student scan independently draw
 
 ## What it does
 - Add, rename, recolor, and remove as many color choices as needed.
-- Set probabilities that total 100%, then click **Update QR code**.
+- Set probabilities, then click **Update QR code**. The percentages always add up to 100%: changing one color scales the others to fill the rest (keeping their proportions), new colors start at 0%, and a removed color's share goes to the others.
+- **Quick pick:** the **Pick a random color** button on the teacher page draws one color instantly using the current percentages — no QR code needed.
 - The colors and percentages are built into the student link and QR code, so no database is needed.
 - Each student page load makes a fresh independent random draw using `Math.random()` in the browser.
 - The teacher's last settings are remembered in that browser (local storage).

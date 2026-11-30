@@ -78,6 +78,38 @@
   function save(colors) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(colors)); } catch (e) { /* not critical */ }
   }
+  // ----- Keep percentages at exactly 100% -----
+  // Work in hundredths of a percent so the total is always exactly 10000 (= 100.00%).
+  function toHundredths(value) { return Number.isFinite(value) ? Math.round(value * 100) : 0; }
+  // Split `amount` across `weights` proportionally (equally if all weights are 0),
+  // using the largest-remainder method so the parts add up exactly to `amount`.
+  function distribute(amount, weights) {
+    if (!weights.length) return [];
+    const sum = weights.reduce((s, w) => s + w, 0);
+    const exact = weights.map(w => sum > 0 ? amount * w / sum : amount / weights.length);
+    const parts = exact.map(Math.floor);
+    let left = amount - parts.reduce((s, p) => s + p, 0);
+    exact.map((x, i) => [x - parts[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { parts[i]++; left--; } });
+    return parts;
+  }
+  function percentInputs() { return [...document.querySelectorAll(".percent-input")]; }
+  function setPercent(input, hundredths) { input.value = String(hundredths / 100); }
+  // Scale every row so they add up to 100%, keeping their proportions.
+  function normalizeAll() {
+    const inputs = percentInputs();
+    distribute(10000, inputs.map(i => toHundredths(Number(i.value)))).forEach((h, k) => setPercent(inputs[k], h));
+  }
+  // The edited row keeps its value; the other rows share the rest, keeping their proportions.
+  function rebalance(edited) {
+    const inputs = percentInputs();
+    const others = inputs.filter(i => i !== edited);
+    if (!others.length) { setPercent(edited, 10000); return; }
+    const raw = Number(edited.value);
+    const own = Math.min(10000, Math.max(0, toHundredths(raw)));
+    if (edited.value !== "" && (raw < 0 || raw > 100)) setPercent(edited, own);
+    distribute(10000 - own, others.map(i => toHundredths(Number(i.value)))).forEach((h, k) => setPercent(others[k], h));
+  }
+
   function addColorRow(color = { name: "New color", hex: "#3b82f6", percent: 0 }) {
     const row = document.createElement("div");
     row.className = "color-row";
@@ -87,8 +119,13 @@
     const percent = document.createElement("input"); percent.className = "percent-input"; percent.type = "number"; percent.min = "0"; percent.max = "100"; percent.step = "0.01"; percent.value = Number(color.percent); percent.setAttribute("aria-label", "Probability percentage");
     const suffix = document.createElement("span"); suffix.textContent = "%"; wrap.append(percent, suffix);
     const remove = document.createElement("button"); remove.className = "remove-button"; remove.type = "button"; remove.textContent = "×"; remove.title = "Remove color"; remove.setAttribute("aria-label", "Remove color");
-    remove.addEventListener("click", () => { row.remove(); onEdit(); });
-    [name, picker, percent].forEach(el => el.addEventListener("input", onEdit));
+    remove.addEventListener("click", () => {
+      if (document.querySelectorAll(".color-row").length === 1) return; // keep at least one color
+      row.remove(); normalizeAll(); onEdit();
+    });
+    percent.addEventListener("input", () => { rebalance(percent); onEdit(); });
+    percent.addEventListener("change", () => { setPercent(percent, toHundredths(Number(percent.value))); });
+    [name, picker].forEach(el => el.addEventListener("input", onEdit));
     row.append(name, picker, wrap, remove); $("color-rows").append(row); updateTotal();
   }
   function readRows() {
@@ -125,14 +162,32 @@
     save(colors); renderQR(colors);
     status.textContent = "QR code updated. Show the new code to students.";
   }
+  let pickCount = 0;
+  function quickPick() {
+    const colors = readRows();
+    const problem = problemWith(colors);
+    const result = $("pick-result");
+    if (problem) { $("pick-status").textContent = problem; return; }
+    $("pick-status").textContent = "";
+    const selected = chooseColor(colors);
+    pickCount++;
+    result.hidden = false;
+    result.style.backgroundColor = selected.hex;
+    result.style.color = readableText(selected.hex);
+    $("pick-name").textContent = selected.name;
+    $("pick-count").textContent = `Pick #${pickCount}`;
+    result.classList.remove("pop"); void result.offsetWidth; result.classList.add("pop"); // replay the animation
+  }
   function loadTeacher() {
     $("admin-view").hidden = false;
     $("dashboard").hidden = false;
     const colors = loadSaved();
     colors.forEach(c => addColorRow(c));
+    normalizeAll(); updateTotal(); // older saved settings might not add up to 100%
     if (!problemWith(readRows())) renderQR(readRows());
-    $("add-color").addEventListener("click", () => { addColorRow(); onEdit(); });
+    $("add-color").addEventListener("click", () => { addColorRow(); normalizeAll(); onEdit(); });
     $("save-settings").addEventListener("click", publish);
+    $("pick-color").addEventListener("click", quickPick);
     $("copy-link").addEventListener("click", async () => {
       try { await navigator.clipboard.writeText($("student-link").href); $("copy-link").textContent = "Copied!"; setTimeout(() => $("copy-link").textContent = "Copy student link", 1600); }
       catch (e) { $("save-status").textContent = "Copy was blocked by your browser. Copy the link above manually."; }

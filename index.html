@@ -23,7 +23,7 @@
 
     <section id="dashboard" hidden>
       <div class="intro-row">
-        <div><h2>Probability settings</h2><p class="muted">Add as many colors as you need. Percentages must total exactly 100%.</p></div>
+        <div><h2>Probability settings</h2><p class="muted">Add as many colors as you need. The percentages always add up to 100%: changing one adjusts the others.</p></div>
         <span id="total-pill" class="total-pill">Total: 0%</span>
       </div>
       <section class="panel">
@@ -34,6 +34,15 @@
           <button id="save-settings" class="button button-primary" type="button">Update QR code</button>
         </div>
         <p id="save-status" class="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel pick-panel">
+        <div class="pick-heading">
+          <div><h2>Quick pick</h2><p class="muted">Pick one random color right here, using the percentages above.</p></div>
+          <button id="pick-color" class="button button-primary" type="button">Pick a random color</button>
+        </div>
+        <div id="pick-result" class="pick-result" aria-live="polite" hidden><span id="pick-count" class="pick-count"></span><span id="pick-name"></span></div>
+        <p id="pick-status" class="error" role="alert"></p>
       </section>
 
       <section class="panel qr-panel">
