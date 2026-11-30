@@ -2,7 +2,7 @@
 
 A live classroom color game. Students scan one QR code and keep the page open; their phone shows a random color. The admin moves everyone through levels, and at each level green gets less likely. When the level changes, every phone picks a new color within a few seconds.
 
-Runs on **Vercel**: static pages, two small serverless functions, and a free **Upstash Redis** database connected from Vercel's Storage tab.
+Runs on **Vercel**: static pages, two small serverless functions, and a free **Redis** database connected from Vercel's Storage tab (either **Redis** or **Upstash for Redis** works).
 
 ## How it works
 - **Student page (`/`).** Shows the student's color full screen, with the level number and the chances. It checks for a new level every 3 seconds; when the admin changes the level, the phone picks a new color automatically. Reloading keeps the same color, so students can't re-roll.
@@ -20,19 +20,20 @@ Runs on **Vercel**: static pages, two small serverless functions, and a free **U
 - `styles.css` – styling
 - `api/state.mjs` – `GET /api/state`: the current level, read by phones (cached by Vercel for 1 second)
 - `api/admin.mjs` – `POST /api/admin`: start the classroom, change level, save levels (admin browser only)
-- `api/_classroom.mjs` – shared server code: database access and checks
+- `api/_classroom.mjs` – shared server code: database access (Upstash REST or a normal Redis connection) and checks
+- `package.json` – the `redis` library used for normal Redis connections (Vercel installs it on deploy)
 
 ## Setup on Vercel (one time, about 3 minutes)
 1. In the Vercel dashboard, open this project and go to the **Storage** tab.
-2. Click **Create Database** (or **Connect Database**), choose **Upstash** → **Upstash for Redis**, pick the **Free** plan and a region near you, and create it.
-3. Connect it to this project for all environments. Vercel adds the database settings (environment variables such as `KV_REST_API_URL` and `KV_REST_API_TOKEN`) automatically.
+2. Click **Create Database**, choose **Redis** (or **Upstash for Redis**), pick the **Free** plan and a region near you, and create it.
+3. In the **Configure** dialog, keep the defaults and click **Connect Project**. Vercel adds the database settings automatically: `REDIS_URL` / `STORAGE_URL` for Redis, or `KV_REST_API_URL` and `KV_REST_API_TOKEN` for Upstash. The code finds them whatever prefix you choose.
 4. Redeploy so the project picks them up: **Deployments** → the latest deployment → **⋯** → **Redeploy**. (Any new push to GitHub also redeploys.)
 5. Open `https://YOUR-PROJECT.vercel.app/admin.html` on the computer you'll use in class and press **Start the classroom on this browser**.
 
 Then show students the QR code and use **Next level ▶** to move everyone up.
 
 ## Lost admin access
-Admin access belongs to the browser that started the classroom. If you clear that browser's data or want to switch computers: in Vercel open **Storage** → your database → **Open in Upstash** → **Data Browser**, delete the key `ccr:classroom`, then start the classroom again from the new browser.
+Admin access belongs to the browser that started the classroom. If you clear that browser's data or want to switch computers, delete the key `ccr:classroom` from the database, then start the classroom again from the new browser. In Vercel open **Storage** → your database, then use its provider's data browser or console (for Upstash: **Open in Upstash** → **Data Browser**; for Redis: **Open in Redis** → the database's data browser, or run `DEL ccr:classroom` in its CLI).
 
 ## Important notes
 - Students need an internet connection and should keep the page open. A phone that was locked or in the background catches up as soon as the page is visible again.

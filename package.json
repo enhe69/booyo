@@ -1,0 +1,8 @@
+{
+  "name": "class-color-randomizer",
+  "private": true,
+  "description": "Live classroom color randomizer with levels. Static pages plus Vercel functions in api/.",
+  "dependencies": {
+    "redis": "4.7.0"
+  }
+}
