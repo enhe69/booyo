@@ -15,7 +15,8 @@
 
     <section id="setup-panel" class="panel">
       <p id="setup-message" class="setup-message">Loading…</p>
-      <button id="start-classroom" class="button button-primary" type="button" hidden>Start the classroom on this browser</button>
+      <button id="start-classroom" class="button button-primary" type="button" hidden>Start a session on this browser</button>
+      <button id="check-again" class="button button-secondary" type="button" hidden>Check again</button>
     </section>
 
     <div id="admin-content" hidden>
@@ -33,6 +34,10 @@
           <button id="restart" class="button button-quiet" type="button">Restart at Level 1</button>
         </div>
         <p id="live-status" class="status" aria-live="polite"></p>
+        <div class="end-row">
+          <button id="end-session" class="button button-danger" type="button">End session</button>
+          <p class="muted small">Ends it for everyone. Students' screens go back to "Waiting for your teacher", and any browser can then start a new session. A session also ends by itself after 4 hours without changes.</p>
+        </div>
       </section>
 
       <section class="panel qr-panel">

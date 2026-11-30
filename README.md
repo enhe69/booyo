@@ -11,7 +11,10 @@ Runs on **Vercel**: static pages, two small serverless functions, and a free **R
   - **Student QR code:** one code that never changes.
   - **Levels:** edit each level's colors and percentages, add or remove levels (up to 10, with up to 10 colors each), then *Save levels*. Each level's percentages always add up to 100%: changing one color scales the others to fill the rest. Saved changes reach students the next time you change the level or press *New color for everyone*.
 - **Default levels** (green / red): 90/10, 80/20, 70/30, 60/40, 50/50, 40/60, 30/70, 20/80, 10/90, 5/95.
-- **No login screen.** The admin page keeps a random secret in the browser. The first browser to press **Start the classroom on this browser** becomes the admin, and the server rejects changes from every other browser, including a student who opens `/admin.html`.
+- **Sessions, no login screen.** The admin page keeps a random secret in the browser. Whoever presses **Start a session on this browser** becomes the admin for that session, and the server rejects changes from every other browser, including a student who opens `/admin.html`.
+  - **End session** (admin only) ends it for everyone: students' screens go back to "Waiting for your teacher…", and any browser can start the next session.
+  - A session also **ends by itself after 4 hours without any admin action**, so a forgotten session never locks anyone out.
+  - The next session starts with the levels from the last one, so custom levels aren't lost.
 
 ## Files
 - `index.html`, `student.js` – student page
@@ -28,12 +31,12 @@ Runs on **Vercel**: static pages, two small serverless functions, and a free **R
 2. Click **Create Database**, choose **Redis** (or **Upstash for Redis**), pick the **Free** plan and a region near you, and create it.
 3. In the **Configure** dialog, keep the defaults and click **Connect Project**. Vercel adds the database settings automatically: `REDIS_URL` / `STORAGE_URL` for Redis, or `KV_REST_API_URL` and `KV_REST_API_TOKEN` for Upstash. The code finds them whatever prefix you choose.
 4. Redeploy so the project picks them up: **Deployments** → the latest deployment → **⋯** → **Redeploy**. (Any new push to GitHub also redeploys.)
-5. Open `https://YOUR-PROJECT.vercel.app/admin.html` on the computer you'll use in class and press **Start the classroom on this browser**.
+5. Open `https://YOUR-PROJECT.vercel.app/admin.html` on the computer you'll use in class and press **Start a session on this browser**.
 
 Then show students the QR code and use **Next level ▶** to move everyone up.
 
 ## Lost admin access
-Admin access belongs to the browser that started the classroom. If you clear that browser's data or want to switch computers, delete the key `ccr:classroom` from the database, then start the classroom again from the new browser. In Vercel open **Storage** → your database, then use its provider's data browser or console (for Upstash: **Open in Upstash** → **Data Browser**; for Redis: **Open in Redis** → the database's data browser, or run `DEL ccr:classroom` in its CLI).
+Admin access belongs to the browser that started the session. Normally you just press **End session** there, or wait: the session ends by itself 4 hours after the last admin action. To end it right away without that browser (for example after clearing its data), delete the key `ccr:classroom` from the database, then start a session from the new browser. In Vercel open **Storage** → your database, then use its provider's data browser or console (for Upstash: **Open in Upstash** → **Data Browser**; for Redis: **Open in Redis** → the database's data browser, or run `DEL ccr:classroom` in its CLI).
 
 ## Important notes
 - Students need an internet connection and should keep the page open. A phone that was locked or in the background catches up as soon as the page is visible again.

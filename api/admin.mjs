@@ -1,9 +1,10 @@
 // POST /api/admin — changes made from the admin page.
-// Body: { token, action, ... }. The admin browser keeps a random token; the first browser to "start"
-// the classroom becomes its owner, and every later change must come with the same token.
+// Body: { token, action, ... }. The admin browser keeps a random token; the browser that starts a
+// session becomes its owner, and every later change must come with the same token. The owner can
+// "end" the session (or it times out after 4 hours without changes); then any browser can start one.
 import {
-  loadClassroom, saveClassroom, createClassroom, hashToken, newRound, publicState, checkLevels,
-  json, errorResponse, HttpError
+  loadClassroom, saveClassroom, createClassroom, deleteClassroom, loadLastLevels, saveLastLevels,
+  hashToken, newRound, publicState, checkLevels, json, errorResponse, HttpError
 } from "./_classroom.mjs";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -16,10 +17,11 @@ export async function POST(request) {
     const hash = hashToken(token);
 
     if (action === "start") {
-      const levels = checkLevels(body.levels);
+      // Reuse the levels from the last session if there are any; otherwise use the ones sent (the defaults).
+      const levels = (await loadLastLevels()) || checkLevels(body.levels);
       const created = await createClassroom({ ownerHash: hash, levels, currentLevel: 0, round: newRound(), updatedAt: Date.now() });
       const classroom = await loadClassroom();
-      if (!created && classroom?.ownerHash !== hash) throw new HttpError(409, "This classroom was already started from another browser.", "taken");
+      if (!created && classroom?.ownerHash !== hash) throw new HttpError(409, "Another browser started a session first.", "taken");
       return json({ isOwner: true, state: publicState(classroom) }, 200, NO_STORE);
     }
 
@@ -27,8 +29,14 @@ export async function POST(request) {
     const isOwner = Boolean(classroom && classroom.ownerHash === hash);
     if (action === "status") return json({ isOwner, state: publicState(classroom) }, 200, NO_STORE);
 
-    if (!classroom) throw new HttpError(409, "The classroom hasn't been started yet.", "not-started");
-    if (!isOwner) throw new HttpError(403, "This browser isn't the classroom's admin.", "not-owner");
+    if (!classroom) throw new HttpError(409, "There's no session running. It may have been ended or timed out; reload the page.", "not-started");
+    if (!isOwner) throw new HttpError(403, "This browser isn't the session's admin.", "not-owner");
+
+    if (action === "end") {
+      await saveLastLevels(classroom.levels);
+      await deleteClassroom();
+      return json({ isOwner: false, state: publicState(null) }, 200, NO_STORE);
+    }
 
     if (action === "goto") {
       const level = body.level;
@@ -39,6 +47,7 @@ export async function POST(request) {
     } else if (action === "saveLevels") {
       classroom.levels = checkLevels(body.levels);
       classroom.currentLevel = Math.min(classroom.currentLevel, classroom.levels.length - 1);
+      await saveLastLevels(classroom.levels);
     } else {
       throw new HttpError(400, "Unknown action.");
     }

@@ -137,11 +137,12 @@ async function api(action, extra = {}) {
   return res.json();
 }
 
-function showSetup(message, { start = false, isError = false } = {}) {
+function showSetup(message, { start = false, checkAgain = false, isError = false } = {}) {
   $("setup-panel").hidden = !message;
   $("setup-message").textContent = message || "";
   $("setup-message").classList.toggle("error", isError);
   $("start-classroom").hidden = !start;
+  $("check-again").hidden = !checkAgain;
 }
 function setControlsEnabled(on) {
   $("admin-content").hidden = !on;
@@ -167,6 +168,14 @@ function renderLive() {
   $("next-level").disabled = level >= levels.length - 1;
 }
 
+// If the session ended (timed out, or another browser took over), reload the state so the page
+// shows the right screen instead of an error.
+function sessionGone(err) {
+  if (err.code !== "not-started" && err.code !== "not-owner") return false;
+  checkAgain();
+  return true;
+}
+
 let busy = false;
 async function liveAction(action, extra, okMessage) {
   if (busy) return;
@@ -177,6 +186,7 @@ async function liveAction(action, extra, okMessage) {
     $("live-status").className = "status";
     $("live-status").textContent = okMessage;
   } catch (err) {
+    if (sessionGone(err)) return;
     $("live-status").className = "status error";
     $("live-status").textContent = "That didn't save: " + err.message;
   } finally {
@@ -189,13 +199,35 @@ function goToLevel(i) {
 }
 
 async function startClassroom() {
-  const levels = C.defaultLevels();
+  const levels = C.defaultLevels(); // the server uses the last session's levels instead, if there are any
   $("start-classroom").disabled = true;
   try {
     onResult(await api("start", { levels }));
+    $("live-status").className = "status";
+    $("live-status").textContent = "Session started. Show students the QR code below.";
   } catch (err) {
-    showSetup("Couldn't start the classroom: " + err.message, { start: err.code !== "taken", isError: true });
+    showSetup("Couldn't start a session: " + err.message, { start: err.code !== "taken", checkAgain: err.code === "taken", isError: true });
   } finally { $("start-classroom").disabled = false; }
+}
+
+async function endSession() {
+  if (!confirm("End the session for everyone?\n\nStudents' screens go back to \"Waiting for your teacher\", and any browser can then start a new session. Your levels are kept for the next session.")) return;
+  $("end-session").disabled = true;
+  try {
+    onResult(await api("end"));
+    showSetup("Session ended. Any browser can now start a new session, including this one. The next session starts with the same levels.", { start: true });
+  } catch (err) {
+    if (sessionGone(err)) return;
+    $("live-status").className = "status error";
+    $("live-status").textContent = "Couldn't end the session: " + err.message;
+  } finally { $("end-session").disabled = false; }
+}
+
+async function checkAgain() {
+  $("check-again").disabled = true;
+  try { onResult(await api("status")); }
+  catch (err) { showSetup("Couldn't load the session: " + err.message, { checkAgain: true, isError: true }); }
+  finally { $("check-again").disabled = false; }
 }
 
 async function saveLevels() {
@@ -206,6 +238,7 @@ async function saveLevels() {
     onResult(await api("saveLevels", { levels }));
     showStatus("Saved. Students get the new chances the next time you change the level or press \"New color for everyone\".", false);
   } catch (err) {
+    if (sessionGone(err)) return;
     showStatus("That didn't save: " + err.message, true);
   }
 }
@@ -213,12 +246,13 @@ async function saveLevels() {
 function onResult({ isOwner, state }) {
   classroom = state && state.exists ? state : null;
   if (!classroom) {
-    showSetup("No classroom yet. Start it on this browser to become its admin. Only this browser will be able to change the levels.", { start: true });
+    editorLoaded = false; // the next session may come with different levels
+    showSetup("No session is running. Start one on this browser to become its admin. Only this browser will be able to change the levels until the session ends.", { start: true });
     setControlsEnabled(false);
     return;
   }
   if (!isOwner) {
-    showSetup("This classroom is controlled from another browser, so you can't change it here. If you are the teacher and lost access (for example after clearing your browser data), see \"Lost admin access\" in README.md.", { isError: true });
+    showSetup("A session is running from another browser, so you can't change it here. When its admin presses \"End session\" (or after 4 hours without changes), you can start one here.", { checkAgain: true, isError: true });
     setControlsEnabled(false);
     return;
   }
@@ -250,6 +284,8 @@ if (!token) {
   showSetup("Connecting…");
 
   $("start-classroom").addEventListener("click", startClassroom);
+  $("check-again").addEventListener("click", checkAgain);
+  $("end-session").addEventListener("click", endSession);
   $("prev-level").addEventListener("click", () => goToLevel(classroom.currentLevel - 1));
   $("next-level").addEventListener("click", () => goToLevel(classroom.currentLevel + 1));
   $("restart").addEventListener("click", () => goToLevel(0));

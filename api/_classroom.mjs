@@ -7,6 +7,10 @@
 import { createHash } from "node:crypto";
 
 const KEY = "ccr:classroom";
+const LAST_LEVELS_KEY = "ccr:last-levels"; // the most recent levels, kept after a session ends
+// A session ends by itself after this long without any admin action, so a forgotten session
+// never locks everyone else out. Every admin action restarts the clock.
+const SESSION_SECONDS = 4 * 60 * 60;
 const MAX_LEVELS = 10, MAX_COLORS = 10;
 
 export class HttpError extends Error {
@@ -40,10 +44,12 @@ function restDatabase({ url, token }) {
     if (!res.ok || data.error) throw new HttpError(502, "The database returned an error: " + (data.error || res.status), "storage-error");
     return data.result;
   }
+  const ttl = (seconds) => (seconds ? ["EX", String(seconds)] : []);
   return {
     get: (key) => run(["GET", key]),
-    set: (key, value) => run(["SET", key, value]),
-    setIfMissing: async (key, value) => (await run(["SET", key, value, "NX"])) === "OK"
+    set: (key, value, seconds) => run(["SET", key, value, ...ttl(seconds)]),
+    setIfMissing: async (key, value, seconds) => (await run(["SET", key, value, "NX", ...ttl(seconds)])) === "OK",
+    del: (key) => run(["DEL", key])
   };
 }
 
@@ -69,10 +75,12 @@ function connectionDatabase(url) {
       throw new HttpError(502, "The database returned an error: " + err.message, "storage-error");
     }
   };
+  const ttl = (seconds) => (seconds ? { EX: seconds } : {});
   return {
     get: (key) => withClient(c => c.get(key)),
-    set: (key, value) => withClient(c => c.set(key, value)),
-    setIfMissing: (key, value) => withClient(async c => (await c.set(key, value, { NX: true })) === "OK")
+    set: (key, value, seconds) => withClient(c => c.set(key, value, ttl(seconds))),
+    setIfMissing: (key, value, seconds) => withClient(async c => (await c.set(key, value, { NX: true, ...ttl(seconds) })) === "OK"),
+    del: (key) => withClient(c => c.del(key))
   };
 }
 
@@ -93,11 +101,22 @@ export async function loadClassroom() {
   return raw ? JSON.parse(raw) : null;
 }
 export async function saveClassroom(classroom) {
-  await database().set(KEY, JSON.stringify(classroom));
+  await database().set(KEY, JSON.stringify(classroom), SESSION_SECONDS);
 }
 // Creates the classroom only if none exists yet. Returns false if someone else got there first.
 export async function createClassroom(classroom) {
-  return database().setIfMissing(KEY, JSON.stringify(classroom));
+  return database().setIfMissing(KEY, JSON.stringify(classroom), SESSION_SECONDS);
+}
+// Ends the session: students go back to "waiting" and any browser can start a new one.
+export async function deleteClassroom() {
+  await database().del(KEY);
+}
+export async function loadLastLevels() {
+  const raw = await database().get(LAST_LEVELS_KEY);
+  try { return raw ? checkLevels(JSON.parse(raw)) : null; } catch (e) { return null; }
+}
+export async function saveLastLevels(levels) {
+  await database().set(LAST_LEVELS_KEY, JSON.stringify(levels));
 }
 
 export function hashToken(token) { return createHash("sha256").update(String(token)).digest("hex"); }
