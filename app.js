@@ -1,15 +1,14 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const $ = (id) => document.getElementById(id);
 const isStudent = new URLSearchParams(location.search).get("student") === "1";
 const settingsRefName = "classroom/current";
-let auth, db, currentColors = [];
+let db, currentColors = [];
 
 function showConfigError(message) {
-  const target = isStudent ? $("student-color-name") : $("login-error");
+  const target = isStudent ? $("student-color-name") : $("admin-error");
   if (target) target.textContent = message;
 }
 function configIsReady() {
@@ -76,7 +75,7 @@ function renderQR() {
   else qr.textContent = "QR library did not load. You can still share the student link.";
 }
 async function loadDashboard() {
-  $("login-panel").hidden = true; $("dashboard").hidden = false; $("sign-out").hidden = false;
+  $("dashboard").hidden = false;
   const snap = await getDoc(doc(db,"classroom","current"));
   currentColors = snap.exists() ? (snap.data().colors || []) : [
     {name:"Green",hex:"#16a34a",percent:99}, {name:"Red",hex:"#dc2626",percent:1}
@@ -103,22 +102,13 @@ if (!configIsReady()) {
   else { $("admin-view").hidden = false; showConfigError("Add your Firebase web app settings to firebase-config.js, then reload this page."); }
 } else {
   try {
-    const app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app);
+    const app = initializeApp(firebaseConfig); db = getFirestore(app);
     if (isStudent) {
       $("student-view").hidden = false;
       loadStudent().catch(err=>showConfigError(err.message || "Unable to load the color assignment."));
     } else {
       $("admin-view").hidden = false;
-      $("login-form").addEventListener("submit",async e=>{
-        e.preventDefault(); $("login-error").textContent = "";
-        try { await signInWithEmailAndPassword(auth,$("email").value,$("password").value); }
-        catch(err) { $("login-error").textContent = "Sign-in failed. Check your email and password."; }
-      });
-      onAuthStateChanged(auth,user=>{
-        if (user) loadDashboard().catch(err=>{$("login-error").textContent=err.message;});
-        else { $("dashboard").hidden=true; $("login-panel").hidden=false; $("sign-out").hidden=true; }
-      });
-      $("sign-out").addEventListener("click",()=>signOut(auth));
+      loadDashboard().catch(err=>{$("admin-error").textContent=err.message;});
       $("add-color").addEventListener("click",()=>addColorRow());
       $("save-settings").addEventListener("click",publishSettings);
       $("copy-link").addEventListener("click",async()=>{

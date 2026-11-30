@@ -19,19 +19,9 @@
   <main id="admin-view" class="shell" hidden>
     <header class="topbar">
       <div><p class="eyebrow">CLASSROOM TOOL</p><h1>Color Randomizer</h1></div>
-      <button id="sign-out" class="button button-quiet" hidden>Sign out</button>
     </header>
 
-    <section id="login-panel" class="panel login-panel">
-      <h2>Teacher sign in</h2>
-      <p class="muted">Sign in to manage the colors and their probabilities.</p>
-      <form id="login-form">
-        <label>Email<input id="email" type="email" autocomplete="username" required></label>
-        <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
-        <button class="button button-primary" type="submit">Sign in</button>
-      </form>
-      <p id="login-error" class="error" role="alert"></p>
-    </section>
+    <p id="admin-error" class="error" role="alert"></p>
 
     <section id="dashboard" hidden>
       <div class="intro-row">

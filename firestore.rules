@@ -2,10 +2,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /classroom/current {
-      // Students can read the public color probabilities; only the teacher UID can edit them.
+      // No login: anyone can read and publish the color probabilities.
+      // Writes must still look like valid color settings (a list of up to 50 colors).
       allow read: if true;
-      allow write: if request.auth != null
-                   && request.auth.uid == "REPLACE_WITH_TEACHER_AUTH_UID";
+      allow write: if request.resource.data.keys().hasOnly(["colors", "updatedAt"])
+                   && request.resource.data.colors is list
+                   && request.resource.data.colors.size() > 0
+                   && request.resource.data.colors.size() <= 50;
     }
   }
 }
