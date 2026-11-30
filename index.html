@@ -21,8 +21,6 @@
       <div><p class="eyebrow">CLASSROOM TOOL</p><h1>Color Randomizer</h1></div>
     </header>
 
-    <p id="admin-error" class="error" role="alert"></p>
-
     <section id="dashboard" hidden>
       <div class="intro-row">
         <div><h2>Probability settings</h2><p class="muted">Add as many colors as you need. Percentages must total exactly 100%.</p></div>
@@ -33,19 +31,19 @@
         <div id="color-rows"></div>
         <div class="editor-actions">
           <button id="add-color" class="button button-secondary" type="button">＋ Add color</button>
-          <button id="save-settings" class="button button-primary" type="button">Publish settings</button>
+          <button id="save-settings" class="button button-primary" type="button">Update QR code</button>
         </div>
         <p id="save-status" class="status" aria-live="polite"></p>
       </section>
 
       <section class="panel qr-panel">
-        <div><h2>Student QR code</h2><p class="muted">Students scan this code and immediately receive one independently randomized color. The QR code stays the same when you update the probabilities.</p></div>
-        <div class="qr-content"><div id="qrcode" aria-label="Student page QR code"></div><div class="qr-link-wrap"><p class="muted small">Student link</p><a id="student-link" href="?student=1" target="_blank" rel="noopener">Loading link…</a><button id="copy-link" class="button button-secondary" type="button">Copy student link</button></div></div>
+        <div><h2>Student QR code</h2><p class="muted">Students scan this code and immediately receive one independently randomized color. The colors and percentages are built into the code, so it changes whenever you update them.</p></div>
+        <div class="qr-content"><div id="qrcode" aria-label="Student page QR code"></div><div class="qr-link-wrap"><p class="muted small">Student link</p><a id="student-link" href="#" target="_blank" rel="noopener">Fix the percentages above to create a link.</a><button id="copy-link" class="button button-secondary" type="button">Copy student link</button></div></div>
       </section>
       <p class="footnote">Each page visit makes a fresh random draw. Results are independent; the system does not enforce a fixed number of each color.</p>
     </section>
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script type="module" src="app.js"></script>
+  <script src="app.js" defer></script>
 </body>
 </html>

@@ -1,49 +1,35 @@
 # Class Color Randomizer
 
-A mobile-friendly QR color assignment site. Each visit to `?student=1` independently draws one color using the teacher's published percentages. No wheel, no fixed quota, and no student account.
+A mobile-friendly QR color assignment site. Each student scan independently draws one color using the teacher's percentages. No wheel, no fixed quota, no accounts and no server.
 
 ## What it does
-- No login: the main page opens straight to the teacher settings.
 - Add, rename, recolor, and remove as many color choices as needed.
-- Publish probabilities that total 100%.
-- A single student QR/link that remains unchanged when probabilities change.
+- Set probabilities that total 100%, then click **Update QR code**.
+- The colors and percentages are built into the student link and QR code, so no database is needed.
 - Each student page load makes a fresh independent random draw using `Math.random()` in the browser.
+- The teacher's last settings are remembered in that browser (local storage).
 
-## Publish with Firebase Hosting
+## Files
+- `index.html` – the page (teacher settings and the student view)
+- `app.js` – all the logic
+- `styles.css` – styling
 
-### 1. Create a Firebase project
-1. Open https://console.firebase.google.com/ and create a project.
-2. Add a **Web app** to the project.
-3. Copy the Firebase web configuration into `firebase-config.js`, replacing every `PASTE_...` placeholder.
-4. In **Build → Firestore Database**, create a database (production mode is fine).
+## Put it online with GitHub Pages
+1. Push these files to a GitHub repository.
+2. On GitHub, open the repository → **Settings** → **Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch**, pick `main` and `/ (root)`, and click **Save**.
+4. After a minute the site is live at `https://YOUR-USERNAME.github.io/REPOSITORY-NAME/`.
 
-### 2. Install Firebase CLI and deploy
-Install Node.js (LTS) from https://nodejs.org/ if it is not already installed. In Terminal, change directory to this folder and run:
+Any static host works the same way (Netlify, Cloudflare Pages, a school web server). The files must be served from a real web address: if you just double-click `index.html`, the QR code will point to a file on your computer, which phones can't open.
 
-```bash
-npm install -g firebase-tools
-firebase login
-firebase use --add
-```
+## Use it in class
+- Open the site's main address to reach the teacher settings.
+- Set the color names, colors, and percentages, and click **Update QR code**.
+- Students scan the QR code. Each time the student page loads, it independently selects one color. Refreshing or reopening the link creates a new draw.
+- **When you change the percentages, the QR code changes.** Show students the new code; old codes keep the old percentages.
 
-Select the Firebase project you created. Then deploy hosting and database rules:
-
-```bash
-firebase deploy --only hosting,firestore:rules
-```
-
-Firebase will print your public website URL, usually `https://YOUR-PROJECT-ID.web.app`.
-
-### 3. Use it in class
-- Open the public website URL without a query string to reach the teacher settings.
-- Set the color names, hex colors, and percentages, and publish.
-- The QR code points to `https://YOUR-PROJECT-ID.web.app/?student=1`.
-- Students scan the same QR code. Each time the student page loads, it independently selects one color. Refreshing/reopening the student link creates a new draw.
-
-## Important security and behavior notes
-- The Firestore document is readable publicly because student phones need to read the current probabilities. It contains only color names, hex codes, percentages, and an update timestamp; do not store student names or other private information there.
-- **There is no login.** Anyone who opens the main URL (without `?student=1`) can change and publish the probabilities, including a student who removes `?student=1` from the link. Share only the student QR code, and check the settings before each class.
-- `firestore.rules` only checks that published settings are well-formed (1–50 colors); it does not check who published them.
+## Important notes
+- There is no login. Anyone who opens the main address can make their own QR code, but that can't change yours; your QR code always carries the percentages you set.
+- The percentages are visible in the student link. A student who edits the link can change their own odds, and anyone can reload for a new draw anyway. This is fine for classroom activities but it is not a tamper-proof lottery.
 - This is independent probability, not an exact quota: with 65% green and 35% red, every scan has those odds, but a class of 100 is not guaranteed to receive exactly 65 green and 35 red.
-- The random draw runs on the student's device. It is suitable for classroom activities and is not a tamper-proof lottery or audited random selection system.
-- There is no one-scan-per-device restriction. Reloading or scanning again generates a fresh independent result.
+- There is no one-scan-per-device restriction.
