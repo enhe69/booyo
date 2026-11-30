@@ -5,3 +5,13 @@
 .pick-result.pop{animation:pick-pop .35s ease-out}@keyframes pick-pop{0%{transform:scale(.94);opacity:.4}100%{transform:scale(1);opacity:1}}
 @media(max-width:560px){.pick-heading .button{width:100%}}
 @media(prefers-reduced-motion:reduce){.pick-result.pop{animation:none}}
+a.button{display:inline-block;text-decoration:none}.footnote a{color:#2457d6}
+.player-panel{max-width:560px;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.level-track{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.level-chip{width:34px;height:34px;border-radius:999px;display:grid;place-items:center;font-size:13px;font-weight:800;background:#eef1f6;color:#64748b}.level-chip.current{background:#2457d6;color:#fff;box-shadow:0 0 0 4px #dbe5fb}
+.level-title{margin:6px 0 0;font-size:24px}.level-odds{margin:0}
+.button-big{width:100%;padding:18px 20px;font-size:17px;border-radius:12px;margin-top:8px}
+.player-panel .pick-result{width:100%;margin-top:6px}.next-note{margin:0;min-height:1.5em}.player-panel #player-error:empty{display:none}
+.level-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}.level-head .muted{margin:0}
+.level-card .add-color{margin-top:14px}
+.admin-actions{align-items:center}.action-group{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:560px){.level-head{flex-direction:column}.action-group{flex-direction:column}.action-group .button{width:100%}}

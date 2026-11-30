@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Color Randomizer Admin</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div><p class="eyebrow">ADMIN</p><h1>Levels</h1></div>
+      <a class="button button-quiet" href="./">Open main page</a>
+    </header>
+
+    <p class="muted">Each level has its own colors and chances, and each level's percentages always add up to 100%. On the main page, every press moves to the next level, and after the last level it starts again at Level 1.</p>
+
+    <div id="levels"></div>
+
+    <div class="editor-actions admin-actions">
+      <div class="action-group">
+        <button id="add-level" class="button button-secondary" type="button">＋ Add level</button>
+        <button id="reset-defaults" class="button button-quiet" type="button">Reset to defaults</button>
+      </div>
+      <button id="save-levels" class="button button-primary" type="button">Save levels</button>
+    </div>
+    <p id="save-status" class="status" aria-live="polite"></p>
+
+    <section class="panel qr-panel">
+      <div><h2>Student QR code</h2><p class="muted">Students scan this to open the main page on their phone with these levels. The levels are built into the code, so it changes whenever you save new levels.</p></div>
+      <div class="qr-content"><div id="qrcode" aria-label="Student page QR code"></div><div class="qr-link-wrap"><p class="muted small">Student link</p><a id="student-link" href="./" target="_blank" rel="noopener">Loading link…</a><button id="copy-link" class="button button-secondary" type="button">Copy student link</button></div></div>
+    </section>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="common.js" defer></script>
+  <script src="admin.js" defer></script>
+</body>
+</html>

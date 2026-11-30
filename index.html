@@ -8,51 +8,25 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main id="student-view" class="student-view" hidden>
-    <div id="student-color" class="student-color">
-      <p class="student-eyebrow">YOUR RANDOM COLOR</p>
-      <h1 id="student-color-name">Loading…</h1>
-      <p class="student-note">Your assignment is complete.</p>
-    </div>
-  </main>
-
-  <main id="admin-view" class="shell" hidden>
+  <main class="shell player">
     <header class="topbar">
       <div><p class="eyebrow">CLASSROOM TOOL</p><h1>Color Randomizer</h1></div>
     </header>
 
-    <section id="dashboard" hidden>
-      <div class="intro-row">
-        <div><h2>Probability settings</h2><p class="muted">Add as many colors as you need. The percentages always add up to 100%: changing one adjusts the others.</p></div>
-        <span id="total-pill" class="total-pill">Total: 0%</span>
-      </div>
-      <section class="panel">
-        <div class="color-list-heading"><span>Color name</span><span>Color</span><span>Probability</span><span></span></div>
-        <div id="color-rows"></div>
-        <div class="editor-actions">
-          <button id="add-color" class="button button-secondary" type="button">＋ Add color</button>
-          <button id="save-settings" class="button button-primary" type="button">Update QR code</button>
-        </div>
-        <p id="save-status" class="status" aria-live="polite"></p>
-      </section>
-
-      <section class="panel pick-panel">
-        <div class="pick-heading">
-          <div><h2>Quick pick</h2><p class="muted">Pick one random color right here, using the percentages above.</p></div>
-          <button id="pick-color" class="button button-primary" type="button">Pick a random color</button>
-        </div>
-        <div id="pick-result" class="pick-result" aria-live="polite" hidden><span id="pick-count" class="pick-count"></span><span id="pick-name"></span></div>
-        <p id="pick-status" class="error" role="alert"></p>
-      </section>
-
-      <section class="panel qr-panel">
-        <div><h2>Student QR code</h2><p class="muted">Students scan this code and immediately receive one independently randomized color. The colors and percentages are built into the code, so it changes whenever you update them.</p></div>
-        <div class="qr-content"><div id="qrcode" aria-label="Student page QR code"></div><div class="qr-link-wrap"><p class="muted small">Student link</p><a id="student-link" href="#" target="_blank" rel="noopener">Fix the percentages above to create a link.</a><button id="copy-link" class="button button-secondary" type="button">Copy student link</button></div></div>
-      </section>
-      <p class="footnote">Each page visit makes a fresh random draw. Results are independent; the system does not enforce a fixed number of each color.</p>
+    <section class="panel player-panel">
+      <div id="level-track" class="level-track" aria-label="Levels"></div>
+      <h2 id="level-title" class="level-title">Level 1</h2>
+      <p id="level-odds" class="muted level-odds"></p>
+      <button id="pick" class="button button-primary button-big" type="button">Pick a random color</button>
+      <div id="pick-result" class="pick-result" aria-live="polite" hidden><span id="pick-caption" class="pick-count"></span><span id="pick-name"></span></div>
+      <p id="next-note" class="muted next-note" aria-live="polite"></p>
+      <p id="player-error" class="error" role="alert"></p>
+      <button id="restart" class="button button-quiet" type="button">Start over at Level 1</button>
     </section>
+
+    <p class="footnote">Each press picks a color using the current level's chances, then moves to the next level. After the last level it starts again at Level 1. <a id="admin-link" href="admin.html">Admin</a></p>
   </main>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="common.js" defer></script>
+  <script src="player.js" defer></script>
 </body>
 </html>
